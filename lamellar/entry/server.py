@@ -6,7 +6,7 @@ Config (JSON):
   port 8102, bind, api_key, model_name (the public model name), worker_config (core config file),
   workspace (one subdirectory per conversation), webui_url (where to fetch uploaded files), max_minutes, title_direct,
   ui (true = serve the built-in web UI at /; false = API only, for external UIs such as Open WebUI), upload_max_mb,
-  variants ({"<model name>": {"packs_add": [...], "env": {...}}}: extra model names listed at /v1/models; picking one runs the job
+  variants ({"<model name>": {"packs_add": [...], "env": {...}, "model": "<llm>"}}: extra model names listed at /v1/models; picking one runs the job
             with those packs turned on and those environment variables set, e.g. a mode of a pack)
 Both UIs can be used at once: the built-in UI is served at /, Open WebUI connects to /v1.
 """
@@ -146,6 +146,7 @@ class Entry:
             base = [sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'worker.py')]
             if self.cfg.get('worker_config'): base += ['--config', os.path.expanduser(self.cfg['worker_config'])]
         if job and job.get('packs_add'): base += ['--packs-add', ','.join(job['packs_add'])]
+        if job and job.get('model'): base += ['--model', str(job['model'])]
         return base + ['--session', f"{self.cfg['bot']}-{chat}", '--bot', self.cfg['bot'], '--chat', chat, task]
 
     def run(self, chat, task, on_line, alive, on_ask=None, job=None):
@@ -153,7 +154,8 @@ class Entry:
         on_ask(question) -> (allow: bool, text: str) lets the entry answer the worker's "needs your approval" questions (a button, a
         prompt); it is called in its own thread, so it may block while waiting for the person. Without it nobody can answer and
         every such step is denied, as before.
-        job = {'packs_add': [...], 'env': {...}} turns extra packs on and sets environment variables for this one job only."""
+        job = {'packs_add': [...], 'env': {...}, 'model': '...'} turns extra packs on, sets environment variables and (with model) picks
+        another LLM for this one job only."""
         me = object()
         with _wlock: _waiting.append(me)
         try:

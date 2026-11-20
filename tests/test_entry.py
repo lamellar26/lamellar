@@ -140,6 +140,13 @@ class EntryT(unittest.TestCase):
         c, r = self.post('q2', chat='v2', stream=False); r.read()
         self.assertNotIn('PROBE', self.model.seen[-1][-1]['content'])                   # the plain model name does not load the pack
 
+    def test_variant_model_picks_another_llm_for_that_job_only(self):
+        self.start([]); e = self.entry
+        cmd = e.worker_cmd('c', 't', {'model': 'other-llm'})
+        self.assertEqual(cmd[cmd.index('--model') + 1], 'other-llm')
+        self.assertNotIn('--model', e.worker_cmd('c', 't', {'packs_add': ['x']}))
+        self.assertNotIn('--model', e.worker_cmd('c', 't'))
+
     def test_stream_progress_then_answer_and_session_continues(self):
         self.start([('write_file', {'path': 'a.txt', 'content': 'x'}), 'first answer', 'second answer'])
         c, r = self.post('write a file'); out = self.sse(r)

@@ -29,6 +29,7 @@ _gpu = threading.Lock()                 # one job at a time
 _waiting = []; _wlock = threading.Lock()
 LOCAL_CMDS = ('/new', '/clear', '/memory', '/remember')
 _active = {}                            # chat -> Popen (so a new request can displace an old one; also used by tests)
+last_done = {}                          # chat -> the last job's done event (usage, steps, secs), for entries that show a usage line
 
 
 def chat_key(headers, body):
@@ -253,7 +254,7 @@ class Entry:
                 while q:
                     ev = q.pop(0)
                     if ev is None: ended = True; break
-                    if ev.get('type') == 'done': answer, ok = ev.get('answer') or '', bool(ev.get('ok')); ended = handed = True; break
+                    if ev.get('type') == 'done': answer, ok = ev.get('answer') or '', bool(ev.get('ok')); last_done[chat] = ev; ended = handed = True; break
                     if ev.get('type') == 'ask' and on_ask: feed_ask(ev); continue
                     line = human(ev)
                     if line: on_line(line)

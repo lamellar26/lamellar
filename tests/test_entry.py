@@ -125,6 +125,21 @@ class EntryT(unittest.TestCase):
         self.assertEqual(json.loads(c.getresponse().read())['data'][0]['id'], 'lamellar')
         c = http.client.HTTPConnection('127.0.0.1', self.port); c.request('GET', '/health'); self.assertTrue(json.loads(c.getresponse().read())['ok'])
 
+    def test_variant_model_turns_pack_and_env_on_for_that_job_only(self):
+        pd = os.path.join(self.tmp, 'packs', 'probe'); os.makedirs(pd)
+        with open(pd + '/pack.json', 'w') as f: json.dump({'name': 'probe', 'version': '0.1', 'requires_core': '0.2.7'}, f)
+        with open(pd + '/pack.py', 'w') as f:
+            f.write("import os\ndef register(api):\n    api.on('before_task', lambda t, c: 'PROBE=' + os.environ.get('PROBE', 'none'))\n")
+        self.start(['a1', 'a2'], worker_extra={'packs_dir': [self.tmp + '/packs']}, variants={'lamellar-probe': {'packs_add': ['probe'], 'env': {'PROBE': 'on'}}})
+        c = http.client.HTTPConnection('127.0.0.1', self.port); c.request('GET', '/v1/models', headers={'Authorization': 'Bearer k'})
+        self.assertEqual([m['id'] for m in json.loads(c.getresponse().read())['data']], ['lamellar', 'lamellar-probe'])
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=60)
+        c.request('POST', '/v1/chat/completions', json.dumps({'model': 'lamellar-probe', 'stream': False, 'messages': [{'role': 'user', 'content': 'q'}]}),
+                  {'Content-Type': 'application/json', 'Authorization': 'Bearer k', 'X-OpenWebUI-Chat-Id': 'v1'}); c.getresponse().read()
+        self.assertIn('PROBE=on', self.model.seen[-1][-1]['content'])
+        c, r = self.post('q2', chat='v2', stream=False); r.read()
+        self.assertNotIn('PROBE', self.model.seen[-1][-1]['content'])                   # the plain model name does not load the pack
+
     def test_stream_progress_then_answer_and_session_continues(self):
         self.start([('write_file', {'path': 'a.txt', 'content': 'x'}), 'first answer', 'second answer'])
         c, r = self.post('write a file'); out = self.sse(r)

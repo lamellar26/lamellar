@@ -28,7 +28,9 @@ In-chat commands: `/new` starts a new conversation (the old one is archived, not
 
 ## Configuration
 
-`port`, `bind`, `api_key`, `model_name`, `worker_config` (core config file), `workspace`, `webui_url`, `max_minutes`, `bot`, `state_dir`, `ui` (default true), `upload_max_mb` (default 50).
+`port`, `bind`, `api_key`, `model_name`, `worker_config` (core config file), `workspace`, `webui_url`, `max_minutes`, `bot`, `state_dir`, `ui` (default true), `upload_max_mb` (default 50), `variants` (default none).
+
+`variants` adds model names: `{"lamellar-debate": {"packs_add": ["duet"], "env": {"LAMELLAR_DUET": "debate"}}}`. `/v1/models` lists them after `model_name`; a request that picks one runs that job with the extra packs turned on and the environment variables set. Other model names behave as before. Other entries can do the same through `Entry.run(..., job={...})`.
 
 ## Writing another entry point
 

@@ -11,6 +11,7 @@ def main():
     ap = argparse.ArgumentParser(prog='lamellar')
     ap.add_argument('task'); ap.add_argument('--model'); ap.add_argument('--endpoint'); ap.add_argument('--context', type=int)
     ap.add_argument('--session', default=''); ap.add_argument('--config'); ap.add_argument('--packs', help='comma-separated industry pack names')
+    ap.add_argument('--packs-add', help='comma-separated pack names added to the configured ones (an entry turns a pack on for one job)')
     ap.add_argument('--armor-db'); ap.add_argument('--bot'); ap.add_argument('--chat')
     a = ap.parse_args()
     try:
@@ -19,6 +20,8 @@ def main():
     except Exception as e:
         emit('error', message=f'Config error: {e}')
         emit('done', ok=False, answer='', steps=0, tools=0, secs=0.0, usage={}, checks=None); return 2
+    if a.packs_add:
+        cfg['packs'] = list(cfg.get('packs') or []) + [x for x in a.packs_add.split(',') if x and x not in (cfg.get('packs') or [])]
 
     def on_term(sig, frm):          # cancelled: first kill all commands this process started
         tools.kill_all()

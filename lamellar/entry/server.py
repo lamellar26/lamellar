@@ -5,7 +5,9 @@ One job at a time (one GPU); the rest queue. Each conversation has its own worki
 Config (JSON):
   port 8102, bind, api_key, model_name (the public model name), worker_config (core config file),
   workspace (one subdirectory per conversation), webui_url (where to fetch uploaded files), max_minutes, title_direct,
-  ui (true = serve the built-in web UI at /; false = API only, for external UIs such as Open WebUI), upload_max_mb
+  ui (true = serve the built-in web UI at /; false = API only, for external UIs such as Open WebUI), upload_max_mb,
+  variants ({"<model name>": {"packs_add": [...], "env": {...}}}: extra model names listed at /v1/models; picking one runs the job
+            with those packs turned on and those environment variables set, e.g. a mode of a pack)
 Both UIs can be used at once: the built-in UI is served at /, Open WebUI connects to /v1.
 """
 import hashlib, json, os, re, signal, subprocess, sys, threading, time, urllib.parse, urllib.request
@@ -14,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULTS = {'port': 8102, 'bind': '127.0.0.1', 'api_key': '', 'model_name': 'lamellar', 'worker_config': '', 'worker_cmd': None,
             'workspace': '~/.lamellar/work', 'webui_url': 'http://127.0.0.1:8100', 'max_minutes': 60, 'bot': 'web', 'state_dir': '~/.lamellar',
-            'ui': True, 'upload_max_mb': 50}
+            'ui': True, 'upload_max_mb': 50, 'variants': {}}
 UI_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui.html')
 
 _gpu = threading.Lock()                 # one job at a time
@@ -138,18 +140,20 @@ class Entry:
             if isinstance(n, str) and re.fullmatch(r'uploads/[^/\\]+', n) and '..' not in n and os.path.isfile(os.path.join(self.workdir(chat), n)): ok.append(n)
         return ok
 
-    def worker_cmd(self, chat, task):
+    def worker_cmd(self, chat, task, job=None):
         if self.cfg.get('worker_cmd'): base = list(self.cfg['worker_cmd'])
         else:
             base = [sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'worker.py')]
             if self.cfg.get('worker_config'): base += ['--config', os.path.expanduser(self.cfg['worker_config'])]
+        if job and job.get('packs_add'): base += ['--packs-add', ','.join(job['packs_add'])]
         return base + ['--session', f"{self.cfg['bot']}-{chat}", '--bot', self.cfg['bot'], '--chat', chat, task]
 
-    def run(self, chat, task, on_line, alive, on_ask=None):
+    def run(self, chat, task, on_line, alive, on_ask=None, job=None):
         """Run one job. on_line(text) = push progress; alive() = is the client still there (stop if not). Returns (answer, ok).
         on_ask(question) -> (allow: bool, text: str) lets the entry answer the worker's "needs your approval" questions (a button, a
         prompt); it is called in its own thread, so it may block while waiting for the person. Without it nobody can answer and
-        every such step is denied, as before."""
+        every such step is denied, as before.
+        job = {'packs_add': [...], 'env': {...}} turns extra packs on and sets environment variables for this one job only."""
         me = object()
         with _wlock: _waiting.append(me)
         try:
@@ -162,8 +166,9 @@ class Entry:
             with _wlock: _waiting.remove(me)
         p = None; handed = False
         try:
-            p = subprocess.Popen(self.worker_cmd(chat, task), cwd=self.workdir(chat), stdin=subprocess.PIPE if on_ask else subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True, text=True)
+            env = {**os.environ, **{str(k): str(v) for k, v in ((job or {}).get('env') or {}).items()}} if job else None
+            p = subprocess.Popen(self.worker_cmd(chat, task, job), cwd=self.workdir(chat), stdin=subprocess.PIPE if on_ask else subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True, text=True, env=env)
             def answer_ask(ev, p=p):
                 try: allow, text = on_ask(ev.get('question', ''))
                 except Exception as e: allow, text = False, f'{type(e).__name__} while asking; treated as denied'
@@ -236,7 +241,8 @@ def make_handler(entry):
             if self.path == '/health': return self._json(200, {'ok': True, 'waiting': len(_waiting), 'busy': _gpu.locked()})
             if not self._authed(): return self._json(401, {'error': 'unauthorized'})
             if self.path.rstrip('/') == '/v1/models':
-                return self._json(200, {'object': 'list', 'data': [{'id': cfg['model_name'], 'object': 'model', 'created': 0, 'owned_by': 'lamellar'}]})
+                names = [cfg['model_name']] + [n for n in (cfg.get('variants') or {}) if n != cfg['model_name']]
+                return self._json(200, {'object': 'list', 'data': [{'id': n, 'object': 'model', 'created': 0, 'owned_by': 'lamellar'} for n in names]})
             self._json(404, {'error': 'not found'})
 
         def do_POST(self):
@@ -288,7 +294,7 @@ def make_handler(entry):
                     if stream: self._w(': keepalive\n\n')
                     return not self._dead
                 on_line('⏳ Received, starting')
-                ans, ok = entry.run(chat, task, on_line, alive)
+                ans, ok = entry.run(chat, task, on_line, alive, job=(cfg.get('variants') or {}).get(body.get('model')))
                 if self._dead: return
                 if not ok and not ans: ans = '❌ Could not complete this time. ' + (lines[-1] if lines and lines[-1].startswith('❌') else 'Please try again.')
                 if stream: chunk({'content': '</details>\n\n'})

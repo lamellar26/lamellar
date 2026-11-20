@@ -7,16 +7,22 @@ Config (JSON):
   workspace (one subdirectory per conversation), webui_url (where to fetch uploaded files), max_minutes, title_direct,
   ui (true = serve the built-in web UI at /; false = API only, for external UIs such as Open WebUI), upload_max_mb,
   variants ({"<model name>": {"packs_add": [...], "env": {...}, "model": "<llm>"}}: extra model names listed at /v1/models; picking one runs the job
-            with those packs turned on and those environment variables set, e.g. a mode of a pack)
+            with those packs turned on and those environment variables set, e.g. a mode of a pack),
+  files_max_mb (cap for GET /v1/lamellar/files), files_skip (directory names never collected, e.g. uploads, .venv)
+GET /v1/lamellar/files (header X-Lamellar-Chat-Id, needs api_key): a gzipped tar of the files that conversation's last job created
+  or changed (first member .lamellar-manifest.json: path, size, sha256 of each; skipped and deleted files); ?list=1 = manifest only.
+  409 while the job is still running. Lets another machine collect the real files of a job instead of a pasted copy.
 Both UIs can be used at once: the built-in UI is served at /, Open WebUI connects to /v1.
 """
-import hashlib, json, os, re, signal, subprocess, sys, threading, time, urllib.parse, urllib.request
+import hashlib, io, json, os, re, signal, stat, subprocess, sys, tarfile, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULTS = {'port': 8102, 'bind': '127.0.0.1', 'api_key': '', 'model_name': 'lamellar', 'worker_config': '', 'worker_cmd': None,
             'workspace': '~/.lamellar/work', 'webui_url': 'http://127.0.0.1:8100', 'max_minutes': 60, 'bot': 'web', 'state_dir': '~/.lamellar',
-            'ui': True, 'upload_max_mb': 50, 'variants': {}}
+            'ui': True, 'upload_max_mb': 50, 'variants': {}, 'files_max_mb': 50,
+            'files_skip': ['uploads', '.venv', 'venv', 'node_modules', '__pycache__', '.git', '.cache', '.pytest_cache', '.mypy_cache']}
+MANIFEST = '.lamellar-manifest.json'
 UI_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui.html')
 
 _gpu = threading.Lock()                 # one job at a time
@@ -140,6 +146,61 @@ class Entry:
             if isinstance(n, str) and re.fullmatch(r'uploads/[^/\\]+', n) and '..' not in n and os.path.isfile(os.path.join(self.workdir(chat), n)): ok.append(n)
         return ok
 
+    # ---- files a job produced (collected by another machine through GET /v1/lamellar/files) ----
+    def _baseline_file(self, chat):
+        return os.path.join(os.path.expanduser(self.cfg['state_dir']), 'files', f"{self.cfg['bot']}-{chat}.json")
+
+    def scan(self, chat):
+        """{relative path: [mtime_ns, size]} of the regular files in the conversation directory. Never follows symlinks; skips files_skip dirs."""
+        root = os.path.join(self.workspace, chat); skip = set(self.cfg.get('files_skip') or []); out = {}
+        for d, dirs, files in os.walk(root, followlinks=False):
+            dirs[:] = sorted(x for x in dirs if x not in skip and not os.path.islink(os.path.join(d, x)))
+            rd = os.path.relpath(d, root)
+            for n in files:
+                rel = os.path.normpath(os.path.join(rd, n)).replace(os.sep, '/')
+                if rel == MANIFEST: continue
+                try: st = os.lstat(os.path.join(d, n))
+                except OSError: continue
+                if stat.S_ISREG(st.st_mode): out[rel] = [st.st_mtime_ns, st.st_size]
+        return out
+
+    def mark_baseline(self, chat):
+        """Remember what the directory looked like just before a job starts; the job's files are whatever differs afterwards."""
+        f = self._baseline_file(chat); os.makedirs(os.path.dirname(f), exist_ok=True)
+        with open(f + '.tmp', 'w', encoding='utf-8') as fh: json.dump({'t': time.time(), 'files': self.scan(chat)}, fh)
+        os.replace(f + '.tmp', f)
+
+    def job_files(self, chat, with_data=True):
+        """(manifest, tar.gz bytes or None) for the files the last job of this conversation created or changed; manifest None if no job ran."""
+        try:
+            with open(self._baseline_file(chat), encoding='utf-8') as fh: base = json.load(fh).get('files') or {}
+        except (OSError, ValueError): return None, None
+        root = os.path.realpath(os.path.join(self.workspace, chat)); cur = self.scan(chat)
+        cap = int(float(self.cfg.get('files_max_mb') or 50) * 1024 * 1024); total = 0
+        man = {'chat': chat, 'files': [], 'skipped': [], 'deleted': sorted(set(base) - set(cur)), 'cap_bytes': cap}
+        picked = []
+        for rel in sorted(r for r in cur if base.get(r) != cur[r]):
+            size = cur[rel][1]
+            if total + size > cap: man['skipped'].append({'path': rel, 'size': size, 'why': 'over size limit'}); continue
+            full = os.path.join(root, rel)
+            if not os.path.realpath(full).startswith(root + os.sep): man['skipped'].append({'path': rel, 'size': size, 'why': 'outside'}); continue
+            try:
+                fd = os.open(full, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
+                with os.fdopen(fd, 'rb') as fh: data = fh.read(cap - total + 1)
+            except OSError as e: man['skipped'].append({'path': rel, 'size': size, 'why': f'unreadable: {e.strerror}'}); continue
+            if total + len(data) > cap: man['skipped'].append({'path': rel, 'size': len(data), 'why': 'over size limit'}); continue
+            total += len(data); picked.append((rel, data))
+            man['files'].append({'path': rel, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+        man['total_bytes'] = total
+        if not with_data: return man, None
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode='w:gz') as tf:
+            def add(name, data):
+                ti = tarfile.TarInfo(name); ti.size = len(data); ti.mtime = int(time.time()); ti.mode = 0o644; tf.addfile(ti, io.BytesIO(data))
+            add(MANIFEST, json.dumps(man, ensure_ascii=False, indent=1).encode())
+            for rel, data in picked: add(rel, data)
+        return man, buf.getvalue()
+
     def worker_cmd(self, chat, task, job=None):
         if self.cfg.get('worker_cmd'): base = list(self.cfg['worker_cmd'])
         else:
@@ -169,6 +230,8 @@ class Entry:
         p = None; handed = False
         try:
             env = {**os.environ, **{str(k): str(v) for k, v in ((job or {}).get('env') or {}).items()}} if job else None
+            try: self.mark_baseline(chat)
+            except (OSError, ValueError): pass                       # collecting files later is a bonus; never block the job for it
             p = subprocess.Popen(self.worker_cmd(chat, task, job), cwd=self.workdir(chat), stdin=subprocess.PIPE if on_ask else subprocess.DEVNULL,
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True, text=True, env=env)
             def answer_ask(ev, p=p):
@@ -242,6 +305,19 @@ def make_handler(entry):
                 self.send_header('Cache-Control', 'no-cache'); self.end_headers(); return self.wfile.write(b)
             if self.path == '/health': return self._json(200, {'ok': True, 'waiting': len(_waiting), 'busy': _gpu.locked()})
             if not self._authed(): return self._json(401, {'error': 'unauthorized'})
+            u = urllib.parse.urlparse(self.path)
+            if u.path.rstrip('/') == '/v1/lamellar/files':
+                if not cfg['api_key']: return self._json(403, {'error': 'set api_key in the entry config to allow file collection'})
+                if not self.headers.get('X-Lamellar-Chat-Id'): return self._json(400, {'error': 'X-Lamellar-Chat-Id header required'})
+                chat = chat_key(self.headers, {})
+                if not os.path.isdir(os.path.join(entry.workspace, chat)): return self._json(404, {'error': 'no such conversation'})
+                if chat in _active: return self._json(409, {'error': 'job still running; try again shortly'})
+                only_list = urllib.parse.parse_qs(u.query).get('list') == ['1']
+                man, data = entry.job_files(chat, with_data=not only_list)
+                if man is None: return self._json(404, {'error': 'no job has run in this conversation'})
+                if only_list: return self._json(200, man)
+                self.send_response(200); self.send_header('Content-Type', 'application/gzip'); self.send_header('Content-Length', str(len(data)))
+                self.send_header('X-Lamellar-Files', str(len(man['files']))); self.end_headers(); return self.wfile.write(data)
             if self.path.rstrip('/') == '/v1/models':
                 names = [cfg['model_name']] + [n for n in (cfg.get('variants') or {}) if n != cfg['model_name']]
                 return self._json(200, {'object': 'list', 'data': [{'id': n, 'object': 'model', 'created': 0, 'owned_by': 'lamellar'} for n in names]})

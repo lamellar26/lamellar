@@ -199,6 +199,43 @@ class EntryT(unittest.TestCase):
         user = [m['content'] for m in self.model.seen[-1] if m['role'] == 'user'][-1]
         self.assertIn('uploads/workpaper 2026.xlsx', user); self.assertNotIn('<attached_files>', user); self.assertIn('please check this', user)
 
+    def test_job_files_only_new_or_changed(self):
+        import io, tarfile, hashlib
+        self.start(['x'], files_max_mb=0.001)
+        d = self.entry.workdir('f1'); os.makedirs(d + '/uploads'); open(d + '/uploads/in.xlsx', 'w').write('in'); open(d + '/old.txt', 'w').write('old')
+        open(d + '/gone.txt', 'w').write('g'); self.entry.mark_baseline('f1')
+        os.makedirs(d + '/lib'); open(d + '/lib/m.py', 'w').write('def f(): return 2\n'); open(d + '/uploads/new.txt', 'w').write('u')
+        os.makedirs(d + '/.venv'); open(d + '/.venv/x', 'w').write('v'); os.remove(d + '/gone.txt')
+        open(d + '/big.bin', 'wb').write(b'0' * 4000); os.symlink('/etc/passwd', d + '/link')
+        man, blob = self.entry.job_files('f1')
+        self.assertEqual([f['path'] for f in man['files']], ['lib/m.py']); self.assertEqual(man['deleted'], ['gone.txt'])
+        self.assertEqual([x['path'] for x in man['skipped']], ['big.bin'])
+        tf = tarfile.open(fileobj=io.BytesIO(blob), mode='r:gz'); names = tf.getnames()
+        self.assertEqual(names, ['.lamellar-manifest.json', 'lib/m.py'])
+        self.assertEqual(hashlib.sha256(tf.extractfile('lib/m.py').read()).hexdigest(), man['files'][0]['sha256'])
+
+    def get_files(self, chat, key='k', q=''):
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=30)
+        c.request('GET', '/v1/lamellar/files' + q, headers={'X-Lamellar-Key': key, **({'X-Lamellar-Chat-Id': chat} if chat else {})})
+        r = c.getresponse(); return r.status, r.read()
+
+    def test_files_endpoint_guards(self):
+        self.start(['x']); self.entry.workdir('f2')
+        self.assertEqual(self.get_files('f2', key='bad')[0], 401)
+        self.assertEqual(self.get_files(None)[0], 400)
+        self.assertEqual(self.get_files('nope')[0], 404)
+        self.assertEqual(self.get_files('f2')[0], 404)                 # no job has run there yet
+        self.entry.mark_baseline('f2'); open(self.tmp + '/work/f2/a.txt', 'w').write('a')
+        st, b = self.get_files('f2', q='?list=1'); self.assertEqual(st, 200); self.assertEqual(json.loads(b)['files'][0]['path'], 'a.txt')
+        E._active['f2'] = object()
+        try: self.assertEqual(self.get_files('f2')[0], 409)
+        finally: E._active.pop('f2', None)
+        self.assertEqual(self.get_files('f2')[0], 200)
+
+    def test_files_endpoint_needs_api_key(self):
+        self.start(['x'], api_key=''); self.entry.workdir('f3')
+        self.assertEqual(self.get_files('f3', key='')[0], 403)
+
     def test_webui_background_task_does_not_spawn_agent(self):
         self.start(['should not be used'])
         c, r = self.post('### Task:\nGenerate a concise title', stream=False); r.read(); self.assertEqual(self.model.seen, [])

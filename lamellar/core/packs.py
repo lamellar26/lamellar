@@ -13,6 +13,7 @@ Hooks (derived from where the first pack actually used them):
   before_tool(name, args, ctx) -> (action, info)|None   before running a tool; same return value as Guard.check
   before_delivery(answer, ctx) -> str|None              before delivery; returning text = reject, and the text is sent back to the model to redo
   after_delivery(answer, ctx, checks) -> None           after delivery; ctx then also has task, messages (the whole exchange incl. tool results) and tools_used
+  after_tool(out, name, args, ctx) -> str|None          after a tool ran; a returned str replaces the tool result shown to the model
   on_correction(text, ctx) -> dict|None                 when the user corrects
   nightly(ctx) -> None                                  nightly (`lamellar nightly`, e.g. from cron)
 
@@ -23,7 +24,7 @@ import importlib.util, json, os, re, sys
 from .. import __version__
 
 CORE_COMMANDS = {'setup', 'start', 'stop', 'restart', 'status', 'logs', 'doctor', 'run', 'open', 'pack', 'nightly', 'help', 'version'}
-HOOKS = ('before_task', 'before_tool', 'render_answer', 'before_delivery', 'after_delivery', 'on_correction', 'nightly')
+HOOKS = ('before_task', 'before_tool', 'after_tool', 'render_answer', 'before_delivery', 'after_delivery', 'on_correction', 'nightly')
 
 
 def _ver(s): return tuple(int(x) for x in re.findall(r'\d+', s)[:3])

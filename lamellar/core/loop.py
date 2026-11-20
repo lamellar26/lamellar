@@ -200,6 +200,7 @@ def run(cfg, task, cwd=None, session=''):
             repeat = repeat + 1 if sig == last_sig else 1; last_sig = sig
             if repeat >= REPEAT_WARN:
                 out += f'\n\n[lamellar] You have called {name} {repeat} times in a row with identical arguments; the result will not change. Try a different approach; if the task is already done, just answer.'
+            out = reg.chain('after_tool', out, name, args, ctx)              # packs may append a note (e.g. a background job finished)
             emit('tool_end', id=cid, name=name, ok=ok, secs=round(time.time() - ts, 1), preview=out[:300])
             messages.append({'role': 'tool', 'tool_call_id': cid, 'content': out})
         if repeat >= REPEAT_STOP:

@@ -40,6 +40,23 @@ def _images_in(task, cwd):
     return found[:4]
 
 
+CJK_RE = re.compile(r'[\u3400-\u9fff\uf900-\ufaff]')
+LATIN_RE = re.compile(r'[A-Za-z]+')
+LANG_AGAIN = ('The user wrote the task in Chinese, but your final answer is not in Chinese. Write the same final answer again in '
+              'Traditional Chinese (keep code, file names, paths and numbers as they are). Do not call tools and do not change the content.')
+
+
+def wrong_language(task, answer):
+    """True when the task is Chinese and the answer is not: code blocks, inline code and bracketed notes (e.g. upload notes) ignored."""
+    def mix(t):
+        t = re.sub(r'```.*?```', ' ', t or '', flags=re.S); t = re.sub(r'`[^`]*`', ' ', t)
+        return len(CJK_RE.findall(t)), len(LATIN_RE.findall(t))
+    user = re.sub(r'^\s*\[[^\]]*\]\s*', '', task or '')       # drop a leading "[files uploaded ...]" note
+    tc, tl = mix(user); ac, al = mix(answer)
+    if tc < 4 or tc < tl: return False
+    return al >= 15 and ac < al * 0.5
+
+
 def run(cfg, task, cwd=None, session=''):
     """Run one task. Returns the content of the done event (dict)."""
     cwd = cwd or os.getcwd(); t0 = time.time()
@@ -76,7 +93,7 @@ def run(cfg, task, cwd=None, session=''):
         names = ', '.join(os.path.relpath(x, cwd) for x in imgs)
         messages[-1]['content'] = (f'[The image(s) {names} are attached to this message and you can see them directly. '
                                    'Look at the attached image to answer; do not use tools just to view it.]\n\n') + messages[-1]['content']                            # user-uploaded images: send the image itself to the model too (the model must be able to see images)
-    bounces = 0; checks = None
+    bounces = 0; checks = None; lang_bounced = False
     usage = {'prompt': 0, 'completion': 0}; n_tools = 0; steps = 0; continues = 0
     last_sig, repeat = None, 0; answer_parts = []
     known_tokens, known_len = 0, 0      # context size last reported by the model, and how many messages there were then
@@ -127,8 +144,14 @@ def run(cfg, task, cwd=None, session=''):
                              {'role': 'user', 'content': 'Your output was cut off by the length limit. Continue exactly from where you stopped; do not repeat what you already wrote.'}]
                 known_len = len(messages) - 1
                 continue
+            raw = ''.join(answer_parts).strip()
+            if not lang_bounced and wrong_language(task, raw):         # once: a Chinese task gets a Chinese answer
+                lang_bounced = True; emit('check', passed=False, bounce=0, failed=[{'rule_id': 'language', 'why': 'answer not in the task language'}])
+                messages += [{'role': 'assistant', 'content': raw}, {'role': 'user', 'content': LANG_AGAIN}]
+                known_len = len(messages) - 1; answer_parts = []; continues = 0
+                continue
             ctx['messages'] = messages                                 # delivery-time packs can see the exchange so far (tool results incl.)
-            answer = reg.chain('render_answer', ''.join(answer_parts).strip(), ctx)   # e.g. maths fills {{c3}} with the computed value
+            answer = reg.chain('render_answer', raw, ctx)   # e.g. maths fills {{c3}} with the computed value
             fb, note, had_checks = [], '', checks is not None
             checks = None
             if armor.rules:                                            # hook 2: re-check each rule before delivery

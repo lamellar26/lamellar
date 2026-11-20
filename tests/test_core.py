@@ -56,13 +56,13 @@ class Tools(unittest.TestCase):
 
 
 class Loop(unittest.TestCase):
-    def run_script(self, script, **cfg):
+    def run_script(self, script, task='task', **cfg):
         evs = []; events.set_sink(evs.append); it = iter(script); seen = []
         orig = model.chat
         def fake(c, messages, tl=None):
             seen.append(json.loads(json.dumps(messages))); return next(it)
         model.chat = fake
-        try: d = loop.run({**CFG, **cfg}, 'task', tempfile.mkdtemp())
+        try: d = loop.run({**CFG, **cfg}, task, tempfile.mkdtemp())
         finally: model.chat = orig; events.set_sink(None)
         return d, evs, seen
 
@@ -94,6 +94,23 @@ class Loop(unittest.TestCase):
         self.assertFalse(d['ok']); self.assertEqual(evs[-1]['type'], 'done')
         d, _, _ = self.run_script([self.r(calls=[('bash', '{"command":"echo %d"}' % i)]) for i in range(5)], max_steps=3)
         self.assertFalse(d['ok']); self.assertEqual(d['steps'], 3)
+
+    ZH = '\u8acb\u5e6b\u6211\u505a\u8cc7\u7522\u8ca0\u50b5\u8868'                    # a Chinese task
+    ZH_ANS = '\u5df2\u7d93\u505a\u597d `bs.xlsx`\uff0c\u7e3d\u8cc7\u7522 83,737\u3002'
+
+    def test_wrong_language_bounced_once(self):
+        en = 'I created the balance sheet in bs.xlsx and the totals agree with the bank statement for every month.'
+        d, evs, seen = self.run_script([self.r(en), self.r(self.ZH_ANS)], task=self.ZH)
+        self.assertEqual(d['answer'], self.ZH_ANS); self.assertIn('Traditional Chinese', seen[1][-1]['content'])
+        d, _, _ = self.run_script([self.r(en), self.r(en)], task=self.ZH)            # only once, then delivered as it is
+        self.assertEqual(d['answer'], en)
+
+    def test_language_check_leaves_others_alone(self):
+        self.assertFalse(loop.wrong_language('make a balance sheet', 'Done, it is in bs.xlsx and everything is fine now ok.'))
+        self.assertFalse(loop.wrong_language(self.ZH, self.ZH_ANS + '\n```\n' + 'x = 1 ' * 40 + '\n```'))
+        self.assertFalse(loop.wrong_language('[\u7528\u6236\u4e0a\u8f09] please summarise the file', 'Here is the summary of the whole file for you.'))
+        d, _, _ = self.run_script([self.r('fine, done, all good and every test passes now, see out.txt for details')], task='do it')
+        self.assertEqual(d['steps'], 1)
 
 
 if __name__ == '__main__':

@@ -111,7 +111,8 @@ lamellar setup</pre></div>
   <h2>Plates</h2>
   <p>Extra abilities come as plates you add one at a time with <code>lamellar pack install</code>.</p>
   <ul>
-    <li><a href="/kal/"><b>kal</b></a>, the knowledge plate: your own folders become an offline library, and the relevant passages are added before each task. On 30 questions about one book, a 9B model went from 12.5 to 28.5 right.</li>
+    <li><a href="/kal/"><b>kal</b></a>, the knowledge plate: your own folders become an offline SQLite library (with optional local-embedding Hybrid RAG in 0.6.0), and relevant passages are added before each task. On 30 questions about one book, a 9B model went from 12.5 to 28.5 right.</li>
+    <li><a href="/duet/"><b>duet</b></a>, the two-machine ensemble plate: two local models solve independently in parallel, verify code and constraints deterministically, and use an anonymized pairwise judge on disagreements. On 120 questions (GSM8K, HumanEval, IFEval, GPQA), two 16 GB cards reached 115/120 (95.8%), matching a cloud frontier model.</li>
   </ul>
 
   <h2>After installing</h2>
@@ -120,7 +121,7 @@ lamellar doctor
 lamellar run "summarise the CSV files in this folder"</pre></div>
 
   <h2>Source</h2>
-  <p><a href="https://github.com/lamellar26/lamellar">github.com/lamellar26/lamellar</a>. Plates: <a href="https://github.com/lamellar26/lamellar-pack-kal">lamellar-pack-kal</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
+  <p><a href="https://github.com/lamellar26/lamellar">github.com/lamellar26/lamellar</a>. Plates: <a href="https://github.com/lamellar26/lamellar-pack-kal">lamellar-pack-kal</a>, <a href="https://github.com/lamellar26/lamellar-pack-duet">lamellar-pack-duet</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
 
   <footer>lamellar &middot; Copyright 2026 The lamellar Authors</footer>
 </main>

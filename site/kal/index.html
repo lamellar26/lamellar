@@ -91,6 +91,15 @@ lamellar run "who approves leave requests?"</pre><button onclick="navigator.clip
     <li><b>Plain files are the truth:</b> markdown under <code>~/.lamellar/kal/&lt;lib&gt;/sources/</code>. <code>lamellar kal rebuild</code> rebuilds the database from it.</li>
   </ul>
 
+  <h2>Hybrid semantic search <span class="badge">optional, 0.6.0</span></h2>
+  <p>By default <b>kal</b> uses SQLite FTS5 only and needs no extra packages or services. To also match paraphrases or cross-lingual queries, install optional <code>numpy</code> and point <b>kal</b> at a local Ollama embedding model (for example <code>bge-m3</code> running on CPU):</p>
+  <ul>
+    <li><b>Still one SQLite file:</b> float32 vectors are stored in the same <code>.db</code> file (<code>vec BLOB</code>) alongside FTS5 &mdash; no external vector database.</li>
+    <li><b>Hybrid RRF + noise gates:</b> combines FTS5 BM25 and Cosine similarity via Reciprocal Rank Fusion with <code>min_cos</code> and <code>rel_gap</code> floors so unrelated queries still receive nothing.</li>
+    <li><b>Structured cards:</b> supports <code>summary</code>/<code>chunk</code> layers, idempotent <code>upsert_doc(doc_key, ...)</code> updates, and <code>exclude_keys</code> to prevent self-leakage.</li>
+    <li><b>Clean fallback:</b> if <code>embedder</code> is unset or Ollama is unreachable, <b>kal</b> falls back to pure-stdlib FTS5.</li>
+  </ul>
+
   <h2>Commands</h2>
 <div class="install"><pre>lamellar kal add &lt;folder&gt; [--lib NAME]   index a folder (or one file)
 lamellar kal search "&lt;query&gt;"            search the libraries
@@ -110,6 +119,10 @@ lamellar kal rebuild --lib chat-...      rebuild from markdown</pre></div>
     <tr><td><code>rerank_model</code></td><td>""</td><td>optional reranker for all libraries</td></tr>
     <tr><td><code>chat_write</code></td><td>true</td><td>conversation library on or off (off: only "note this" is kept)</td></tr>
     <tr><td><code>chat_rerank</code></td><td>true</td><td>rerank conversation passages</td></tr>
+    <tr><td><code>embedder</code></td><td>""</td><td>set <code>"ollama"</code> for single-file SQLite Hybrid RAG (optional <code>numpy</code>)</td></tr>
+    <tr><td><code>embed_url</code></td><td>http://127.0.0.1:11434</td><td>local Ollama endpoint for embeddings</td></tr>
+    <tr><td><code>embed_model</code></td><td>bge-m3</td><td>embedding model name</td></tr>
+    <tr><td><code>min_cos</code>, <code>rel_gap</code></td><td>0.42, 0.18</td><td>cosine floor and relative gap gate for semantic hits</td></tr>
   </table>
   <p class="small">PDF is not supported in this version.</p>
 

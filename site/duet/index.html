@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>duet: the two-machine ensemble plate for lamellar</title>
+<meta name="description" content="duet pairs two local machines running different open-weight models: parallel solve, deterministic verification, and an anonymized pairwise judge delivering the winning answer verbatim.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="duet: the two-machine ensemble plate for lamellar">
+<meta property="og:description" content="Two consumer 16 GB GPUs solving independently in parallel, verified by code and an anonymized pairwise judge: 115/120 (95.8%) offline.">
+<meta property="og:image" content="https://lamellar.org/social.png">
+<meta property="og:url" content="https://lamellar.org/duet/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --fg:#1d1f21; --muted:#5f6368; --bg:#fbfaf7; --card:#fff; --line:#e4e1d9; --accent:#8a5a1e; --code:#f3f1ec; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e8e6e1; --muted:#a3a09a; --bg:#151515; --card:#1d1d1d; --line:#333; --accent:#d9a25b; --code:#242424; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 22px 80px; }
+  h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; margin: 44px 0 10px; }
+  .tag { color: var(--muted); font-size: 1.15rem; margin: 0 0 28px; }
+  .badge { display:inline-block; font-size:.8rem; border:1px solid var(--line); border-radius:99px; padding:1px 10px; color:var(--muted); margin-left:8px; vertical-align: middle; }
+  pre, code { font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size: .92em; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  .install { position:relative; background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 10px 0 6px; overflow-x:auto; }
+  .install pre { margin:0; white-space: pre; }
+  .install button { position:absolute; top:10px; right:10px; font:inherit; font-size:.8rem; padding:3px 10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:6px; cursor:pointer; }
+  .small { color: var(--muted); font-size: .92rem; }
+  ul { padding-left: 1.2em; } li { margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align:left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); }
+  .nav { font-size:.95rem; margin:0 0 26px; }
+  .nav img { width:34px; height:auto; vertical-align:middle; margin-right:6px; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="nav"><a href="/"><img src="/logo-mark.png" alt="">lamellar</a> &rsaquo; duet</p>
+  <h1>duet <span class="badge">plate</span></h1>
+  <p class="tag">The two-machine ensemble plate. Pair two local machines running different open-weight models to reach frontier-class accuracy completely offline, with zero cloud API cost.</p>
+
+  <div class="install"><pre id="cmd">lamellar pack install https://github.com/lamellar26/lamellar-pack-duet
+LAMELLAR_DUET=ensemble lamellar run "Solve..."</pre><button onclick="navigator.clipboard.writeText(document.getElementById('cmd').textContent);this.textContent='copied'">copy</button></div>
+  <p class="small">Needs lamellar 0.2.12 or later, git, and a second machine running <code>lamellar.entry.server</code> on your LAN. Python standard library only.</p>
+
+  <h2>How Ensemble works</h2>
+  <p>Unlike multi-round debate (where models can copy each other's errors and take longer), <b>duet</b> never asks a model to rewrite a winning answer:</p>
+  <ul>
+    <li><b>Parallel independent solve.</b> When a task arrives, the host runs locally while the peer solves the same task in parallel over LAN.</li>
+    <li><b>Exact-agreement early exit.</b> If both machines independently reach the same numeric result, multiple-choice letter, or equivalent code, the answer is delivered immediately with zero extra calls.</li>
+    <li><b>Deterministic verification first.</b> Python code tasks run embedded doctests plus generated edge-case differential tests in an isolated subprocess; constrained formatting tasks are checked by code; domain plates can plug in their own <code>ensemble_verify</code> hook.</li>
+    <li><b>Anonymized <code>think=True</code> pairwise judge.</b> Only on genuine disagreements, candidates are shown in deterministic pseudo-random order (zero position bias), and the winning candidate is delivered <b>verbatim</b>.</li>
+    <li><b>Graceful fallback.</b> If the peer is offline or times out, the host returns its own answer cleanly.</li>
+  </ul>
+
+  <h2>Measured</h2>
+  <p>120-question benchmark (30 each, seed 42) on two consumer 16 GB VRAM machines (Gemma 4 26B MoE 96k as Host + Qwen 27B Dense 96k as Peer) vs a cloud frontier baseline:</p>
+  <table>
+    <tr><th>Benchmark</th><th>Qwen Host + Gemma Peer</th><th>Gemma Host + Qwen Peer</th><th>Cloud Grok (USD 8.72)</th></tr>
+    <tr><td>GSM8K (math)</td><td>30 / 30 (100%)</td><td><b>30 / 30 (100%)</b></td><td>&mdash;</td></tr>
+    <tr><td>HumanEval (code)</td><td>30 / 30 (100%)</td><td><b>30 / 30 (100%)</b></td><td>&mdash;</td></tr>
+    <tr><td>IFEval (constraints)</td><td>30 / 30 (100%)</td><td>28 / 30 (93.3%)</td><td>&mdash;</td></tr>
+    <tr><td>GPQA Diamond (science)</td><td>24 / 30 (80.0%)</td><td><b>27 / 30 (90.0%)</b></td><td>&mdash;</td></tr>
+    <tr><td><b>Total</b></td><td>114 / 120 (95.0%)</td><td><b>115 / 120 (95.8%)</b></td><td><b>115 / 120 (95.8%)</b></td></tr>
+    <tr><td>Wall time</td><td>139.0 min</td><td><b>111.6 min</b></td><td>&mdash;</td></tr>
+  </table>
+  <p class="small">Putting the fast MoE model as Host cut wall time by 20% (slightly faster than a single dense 27B run at 112.3 min) while giving the pairwise judge full headroom on hard GPQA disagreements.</p>
+
+  <h2>Setup</h2>
+  <p><b>1. Peer machine.</b> Start a standard <code>lamellar</code> web entry bound to your LAN interface (without <code>duet</code> installed on the peer), and restrict the port to the host's IP with your firewall:</p>
+  <div class="install"><pre>python3 -m lamellar.entry.server --config ~/.lamellar-peer/entry.json</pre></div>
+
+  <p><b>2. Host machine.</b> Place <code>duet.json</code> and a <code>600</code>-permission <code>peer_key</code> under <code>&lt;state_dir&gt;/duet/</code>:</p>
+  <div class="install"><pre>{
+  "peer_url": "http://192.168.1.20:8106",
+  "key_file": "peer_key",
+  "peer_model": "qwen3.8:27b",
+  "timeout": 600,
+  "mode": "ensemble"
+}</pre></div>
+  <p class="small">Enable <code>"packs": ["duet"]</code> in <code>worker.json</code>, or toggle per command with <code>LAMELLAR_DUET=ensemble</code>.</p>
+
+  <h2>Custom domain verifiers</h2>
+  <p>Any industry plate can register an <code>ensemble_verify</code> hook so deterministic domain gates run before the pairwise LLM judge:</p>
+  <div class="install"><pre>def my_verifier(task, host_ans, peer_ans, cfg):
+    # Return None if not applicable, or {"pick": "host" | "peer", "how": "pack:gate"}
+    ...
+
+def register(api):
+    api.on("ensemble_verify", my_verifier)</pre></div>
+
+  <h2>Source</h2>
+  <p><a href="https://github.com/lamellar26/lamellar-pack-duet">github.com/lamellar26/lamellar-pack-duet</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
+
+  <footer><a href="/">lamellar</a> &middot; Copyright 2026 The lamellar Authors</footer>
+</main>
+</body>
+</html>

@@ -186,3 +186,24 @@ class MemoryCap(unittest.TestCase):
         self.assertFalse(ok); self.assertIn('MemoryError', out); self.assertIn('memory', out)
         ok, out = tools.run('bash', {'command': 'python3 -c "print(len(bytearray(50*10**6)))"'}, ctx)
         self.assertTrue(ok, out)
+
+
+class DisableTools(Loop):
+    def test_disable_tools_flag_and_marker_omit_tool_specs(self):
+        seen_tools, seen_sys = [], []
+        orig = model.chat
+        def fake(c, messages, tl=None):
+            seen_tools.append(tl)
+            seen_sys.append(messages[0]['content'])
+            return self.r('{"ok": true}')
+        model.chat = fake
+        try:
+            d1 = loop.run({**CFG, 'disable_tools': True}, 'plain prompt', tempfile.mkdtemp())
+            d2 = loop.run(CFG, '[NO TOOLS] return json directly', tempfile.mkdtemp())
+            d3 = loop.run({**CFG, 'no_tools_markers': ['NO_CALL']}, 'NO_CALL direct answer', tempfile.mkdtemp())
+        finally:
+            model.chat = orig
+        self.assertTrue(d1['ok'] and d2['ok'] and d3['ok'])
+        self.assertEqual(seen_tools, [None, None, None])
+        for s in seen_sys:
+            self.assertIn('Tools are disabled', s)

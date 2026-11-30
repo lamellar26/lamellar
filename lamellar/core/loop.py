@@ -23,6 +23,18 @@ How to work:
 - When the task is finished, stop calling tools and give a short final answer saying what you did and anything that did not work.
 - Always answer in the same language the user wrote the task in (a task in Chinese gets a Chinese answer)."""
 
+SYSTEM_NO_TOOLS = """You are lamellar, an AI assistant running locally on the user's own machine, driven by the local language model "{model}".
+
+About yourself (say only this if asked who you are or who made you): you are lamellar, an agent program running locally on the user's own machine, driven by the local language model "{model}". You are not provided by any company or cloud service, and nothing leaves this machine. Never invent a company, vendor or creator name.
+
+Date: {date}
+
+How to work:
+- Tools are disabled for this task. Do not attempt to call bash, read_file, write_file, or any other tool.
+- Everything needed for the task is already provided in the user prompt. Answer directly in a single response.
+- Always answer in the same language the user wrote the task in (a task in Chinese gets a Chinese answer)."""
+
+
 MAX_CONTINUE = 3     # max auto-continues when output hits the length limit
 REPEAT_WARN, REPEAT_STOP = 3, 5
 
@@ -76,7 +88,9 @@ def run(cfg, task, cwd=None, session=''):
             emit('text', text=ans)
             d = dict(ok=True, answer=ans, steps=0, tools=0, secs=round(time.time() - t0, 1), usage={'prompt': 0, 'completion': 0}, checks=None)
             emit('done', **d); return d
-    system = SYSTEM.format(cwd=cwd, date=time.strftime('%Y-%m-%d'), model=cfg['model'])
+    no_tools = (bool(cfg.get('disable_tools')) or ('[NO TOOLS]' in (task or ''))
+                or any(m in (task or '') for m in (cfg.get('no_tools_markers') or ())))
+    system = (SYSTEM_NO_TOOLS if no_tools else SYSTEM).format(cwd=cwd, date=time.strftime('%Y-%m-%d'), model=cfg['model'])
     mem = None
     if cfg.get('memory'):
         from ..memory import Memory
@@ -100,11 +114,13 @@ def run(cfg, task, cwd=None, session=''):
 
     def done(ok, answer, error=None):
         if error: emit('error', message=error)
-        d = dict(ok=ok, answer=answer, steps=steps, tools=n_tools, secs=round(time.time() - t0, 1), usage=usage, checks=checks)
+        footer = ctx.get('footer') or None
+        body = answer[:-len(footer)].rstrip() if (footer and answer.endswith(footer)) else answer
+        d = dict(ok=ok, answer=answer, body=body, footer=footer, steps=steps, tools=n_tools, secs=round(time.time() - t0, 1), usage=usage, checks=checks)
         armor.finish(d['secs'])
         emit('done', **d)                                                # deliver first; the user does not wait for what follows
         if ok:
-            _session.save(cfg, session_id, messages + [{'role': 'assistant', 'content': answer}])
+            _session.save(cfg, session_id, messages + [{'role': 'assistant', 'content': body}])
             ctx.update(task=task, messages=messages, tools_used=n_tools)   # packs that learn from the exchange (e.g. kal) read these
             reg.call('after_delivery', answer, ctx, checks)
             if mem is not None:                                        # review after answering: done is already emitted, the user does not wait
@@ -126,13 +142,13 @@ def run(cfg, task, cwd=None, session=''):
                 known_tokens, known_len = 0, 0
         steps += 1; emit('step_start', n=steps)
         try:
-            res = model.chat(cfg, messages, tools.SPECS)
+            res = model.chat(cfg, messages, None if no_tools else tools.SPECS)
         except model.ModelError as e:
             return done(False, ''.join(answer_parts), f'Model error: {e}')
         usage['prompt'] += res['usage']['prompt']; usage['completion'] += res['usage']['completion']
         if res['usage']['prompt']: known_tokens = res['usage']['prompt'] + res['usage']['completion']
-        text, calls = res['content'], res['tool_calls']
-        if not calls:
+        text, calls = res['content'], ([] if no_tools else res['tool_calls'])
+        if not no_tools and not calls:
             text, calls = toolcall.from_text(text, tools.NAMES)      # the model wrote the tool call inside its text
         if text.strip(): emit('text', text=text)
 
@@ -151,6 +167,7 @@ def run(cfg, task, cwd=None, session=''):
                 known_len = len(messages) - 1; answer_parts = []; continues = 0
                 continue
             ctx['messages'] = messages                                 # delivery-time packs can see the exchange so far (tool results incl.)
+            ctx.pop('footer', None)
             answer = reg.chain('render_answer', raw, ctx)   # e.g. maths fills {{c3}} with the computed value
             fb, note, had_checks = [], '', checks is not None
             checks = None
@@ -168,7 +185,9 @@ def run(cfg, task, cwd=None, session=''):
             if checks is not None:
                 if fb and bounces < cfg['armor_max_bounce']:
                     bounces += 1; emit('check', passed=False, bounce=bounces, failed=checks['failed'])
-                    messages += [{'role': 'assistant', 'content': answer}, {'role': 'user', 'content': '\n\n'.join(fb)}]
+                    footer = ctx.get('footer') or None
+                    body = answer[:-len(footer)].rstrip() if (footer and answer.endswith(footer)) else answer
+                    messages += [{'role': 'assistant', 'content': body}, {'role': 'user', 'content': '\n\n'.join(fb)}]
                     known_len = len(messages) - 1; answer_parts = []; continues = 0
                     continue
                 checks['bounces'] = bounces

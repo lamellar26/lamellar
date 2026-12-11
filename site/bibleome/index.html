@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bibleome: the zero-hallucination inductive Bible study plate for lamellar</title>
+<meta name="description" content="bibleome is the vertical domain plate for lamellar: Three-Layer Gateway exegesis from original Hebrew/Greek, 5 deterministic verification gates, zero-peek anti-contamination, and a pure-CPU 3-slot KAL flywheel.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="bibleome: the zero-hallucination inductive Bible study plate for lamellar">
+<meta property="og:description" content="Bottom-up Observation / Interpretation / Application (O/I/A) exegesis directly from Hebrew WLC & Greek OpenGNT, enforced by 5 deterministic code gates on a local 16 GB GPU.">
+<meta property="og:image" content="https://lamellar.org/bibleome/architecture-en.png">
+<meta property="og:url" content="https://lamellar.org/bibleome/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --fg:#1d1f21; --muted:#5f6368; --bg:#fbfaf7; --card:#fff; --line:#e4e1d9; --accent:#8a5a1e; --code:#f3f1ec; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e8e6e1; --muted:#a3a09a; --bg:#151515; --card:#1d1d1d; --line:#333; --accent:#d9a25b; --code:#242424; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 780px; margin: 0 auto; padding: 56px 22px 80px; }
+  h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; margin: 44px 0 10px; }
+  .tag { color: var(--muted); font-size: 1.12rem; margin: 0 0 28px; }
+  .badge { display:inline-block; font-size:.8rem; border:1px solid var(--line); border-radius:99px; padding:1px 10px; color:var(--muted); margin-left:8px; vertical-align: middle; }
+  pre, code { font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size: .92em; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  .install { position:relative; background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 10px 0 6px; overflow-x:auto; }
+  .install pre { margin:0; white-space: pre; }
+  .install button { position:absolute; top:10px; right:10px; font:inherit; font-size:.8rem; padding:3px 10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:6px; cursor:pointer; }
+  .small { color: var(--muted); font-size: .92rem; }
+  ul, ol { padding-left: 1.25em; } li { margin: 5px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; margin: 12px 0; }
+  th, td { text-align:left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); }
+  .nav { font-size:.95rem; margin:0 0 26px; }
+  .nav img { width:34px; height:auto; vertical-align:middle; margin-right:6px; }
+  .arch-fig { margin: 26px 0 10px; }
+  .arch-fig img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
+  .arch-fig figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; text-align: center; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="nav"><a href="/"><img src="/logo-mark.png" alt="">lamellar</a> &rsaquo; bibleome</p>
+  <h1>bibleome <span class="badge">plate</span> <span class="badge">v0.5.0</span></h1>
+  <p class="tag">The inductive Bible study plate for lamellar. Generate deep Observation / Interpretation / Application (O/I/A) exegesis directly from original Hebrew &amp; Greek on a local 16 GB GPU, enforced by 5 deterministic code gates before delivery.</p>
+
+  <div class="install"><pre id="cmd">pip install lamellar-pack-bibleome
+# or: lamellar pack install https://github.com/lamellar26/lamellar-pack-bibleome
+lamellar bibleome cache 17956
+lamellar run "Generate Bibleome OIA JSON for passage_id=17956"</pre><button onclick="navigator.clipboard.writeText(document.getElementById('cmd').textContent);this.textContent='copied'">copy</button></div>
+  <p class="small">Needs lamellar 0.2.12+ and a local or public <a href="https://bibleome.org">Bibleome</a> core engine (<code>pip install bibleome</code>). Plugs cleanly into <a href="/kal/">kal</a> and <a href="/duet/">duet</a> via the generic <code>get_duet_arbitrator(cfg)</code> plugin protocol.</p>
+
+  <h2>Bottom-to-top architecture</h2>
+  <p><b>lamellar-pack-bibleome</b> sits cleanly as Layer 4 &amp; Layer 5 on top of the open-source <a href="https://bibleome.org">Bibleome</a> scripture engine — keeping core biblical data completely vendor-neutral while enforcing zero-hallucination reasoning in code.</p>
+  <figure class="arch-fig">
+    <a href="architecture-en.png" target="_blank" rel="noopener">
+      <img src="architecture-en.png" alt="Bibleome Bottom-to-Top Architecture diagram: L1 Original Hebrew/Greek Genome, L2 Pluggable Public-Domain Translation Packs & Word Alignment, L3 Deterministic Structural & BibleML Signals, L4 English OIA Gateway Hub & 5 Verification Gates (lamellar-pack-bibleome), L5 Multilingual Localization & Scripture Alignment, L6 Surface Applications, Public API & Open Ecosystem.">
+    </a>
+    <figcaption>Click diagram to view full-resolution PNG (2560&times;3518). Read bottom-up from L1 Hebrew/Greek bedrock to L6 surface applications.</figcaption>
+  </figure>
+
+  <h2>Three-Layer Gateway Architecture</h2>
+  <p>Instead of asking a local model to reason directly in lower-resource languages (where theological precision drops), <b>v0.5.0</b> pairs deterministic zero-GPU computational lenses (21 exegetical signal lenses + I-layer geo/kinship/calendar &amp; 124 bilingual historical realia atoms) with English gateway reasoning, Plan B <code>context_insight</code>, and schema-locked localization:</p>
+  <ol>
+    <li><b>Layer 1 — Original Source of Truth (WLC &amp; OpenGNT).</b> Every verse, word token, morphological tag, Strong's number, cross-reference, allusion, and chiasm is fetched mechanically through <code>BibleomeClient</code> (blind fetch — recursively stripping any pre-existing AI fields to prevent contamination).</li>
+    <li><b>Layer 2 — English Gateway OIA Hub (Stage 1 + v10 Insight &amp; Hashtags).</b> The local model reasons in scholarly English directly from original Hebrew/Greek using Mining Probes (<i>Reversal</i>, <i>Anomaly &amp; Silence</i>, <i>Polysemy Root-Chains</i>), 7-bucket mirrored emotional calibration (3 negative &harr; 3 positive + 1 neutral), and <code>bibleomecore.duet_arbitrator</code> for two-GPU A+ field grafting, outputting structured <code>insight</code> and curated <code>hashtags</code>.</li>
+    <li><b>Layer 3 — Schema-Aware Multilingual Localization (Stage 2).</b> <code>bibleomecore.gateway</code> simultaneously feeds Layer 1 original word alignments, Layer 2 verified English OIA, and the target public-domain Bible (e.g., Traditional Chinese CUT 1919). Code deterministically locks every <code>{b,c,v}</code> coordinate, Strong's ID, Hebrew/Greek glyph, and enum ID — fanning out to new languages in ~45 seconds per passage.</li>
+  </ol>
+
+  <h2>5 deterministic verification gates</h2>
+  <p>Every draft is inspected by plain Python code inside lamellar's <code>before_delivery</code> hook (and <a href="/duet/">duet</a>'s <code>ensemble_verify</code> hook). Any failure bounces back with a targeted Strong's/coordinate whitelist hint:</p>
+  <table>
+    <tr><th>Gate</th><th>What code enforces</th></tr>
+    <tr><td><b>Gate 1 · Schema &amp; Types</b></td><td>Strict 11-key OIA JSON Schema v1 structure, continuous segment bounds, non-empty analytical <code>layer_notes</code> strings, and valid enum IDs.</td></tr>
+    <tr><td><b>Gate 2 · Citation Allowlist</b></td><td>Every <code>{b, c, v}</code> support reference must exist in canonical bounds AND appear in retrieved passage evidence or verified KAL peers. Zero fabricated verses.</td></tr>
+    <tr><td><b>Gate 3 · Original Lexicon</b></td><td>Every Hebrew/Greek token and Strong's number cited in prose or <code>glossary</code> must exist in the passage's actual word-level data; grammatical stopwords are filtered.</td></tr>
+    <tr><td><b>Gate 4 · Multi-Tradition Tensions</b></td><td>At least 2 competing historical traditions per tension with substantive text-grounded reasoning, anti-strawman guards, and zero dogmatic verdict language.</td></tr>
+    <tr><td><b>Gate 5 · Application, Objectivity &amp; Script Purity</b></td><td>Open-ended reflective application questions with ancient-to-modern cultural bridges (zero imperative preaching), OC1.2&ndash;OC1.7 objective guards (O/I purity firewall, anti-overreading, realia provenance), zero stray foreign-script tokens, zero-false-positive Traditional Chinese guard (<code>zh_trad_guard</code>), and zero stray Latin transliterations.</td></tr>
+  </table>
+
+  <h2>3-Slot KAL memory flywheel</h2>
+  <p>When <a href="/kal/">kal</a> is installed, only 5-gate-verified studies enter a local pure-CPU SQLite KAL store with strict self-exclusion and three dedicated recall slots:</p>
+  <ul>
+    <li><b>Slot 1 — Previous Context:</b> Same-book preceding passage for narrative and epistolary continuity.</li>
+    <li><b>Slot 2 — Intertextual Shared Roots:</b> Verified peer passages sharing rare Hebrew/Greek Strong's roots (~140 grammatical stopwords excluded) with Old Testament anti-anachronism protection.</li>
+    <li><b>Slot 3 — Same-Genre Hybrid RAG:</b> BM25 + local embedding recall across the same biblical literary genre.</li>
+  </ul>
+
+  <h2>Clear separation from Bibleome Core</h2>
+  <ul>
+    <li><b><a href="https://github.com/bibleome/bibleome">bibleome/bibleome</a></b> (<code>pip install bibleome</code>, <a href="https://bibleome.org">bibleome.org</a>) is the independent open-source computational Bible engine, public-domain Translation Pack protocol, and vendor-neutral OIA JSON Schema v1. Zero lamellar dependency.</li>
+    <li><b><a href="https://github.com/lamellar26/lamellar-pack-bibleome">lamellar26/lamellar-pack-bibleome</a></b> (this plate) is strictly the offline AI reasoning, 5-gate verification, and Three-Layer Gateway localization pipeline for lamellar.</li>
+  </ul>
+
+  <h2>Quickstart with local Bibleome</h2>
+  <div class="install"><pre id="cmd2"># 1. Run open-source Bibleome core locally (or point to https://bibleome.com)
+pip install bibleome
+bibleome init --full
+bibleome serve --host 127.0.0.1 --port 8080
+
+# 2. Install lamellar + plates from PyPI
+pip install lamellar lamellar-pack-kal lamellar-pack-duet lamellar-pack-bibleome</pre><button onclick="navigator.clipboard.writeText(document.getElementById('cmd2').textContent);this.textContent='copied'">copy</button></div>
+
+  <h2>Source, PyPI &amp; live demos</h2>
+  <p>Plate source: <a href="https://github.com/lamellar26/lamellar-pack-bibleome">github.com/lamellar26/lamellar-pack-bibleome</a> &middot; <a href="https://pypi.org/project/lamellar-pack-bibleome/">pypi.org/project/lamellar-pack-bibleome</a> (Apache-2.0). Live sites powered by this pipeline: <a href="https://bibleome.com">bibleome.com</a> (English), <a href="https://zh.bibleome.com">zh.bibleome.com</a> (Traditional Chinese), and <a href="https://bibleome.org">bibleome.org</a> (Open Data &amp; docs).</p>
+
+  <footer><a href="/">lamellar</a> &middot; <a href="/kal/">kal</a> &middot; <a href="/duet/">duet</a> &middot; bibleome &middot; <a href="/tacit/">tacit</a> &middot; Copyright 2026 The lamellar Authors</footer>
+</main>
+</body>
+</html>

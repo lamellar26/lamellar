@@ -48,7 +48,7 @@
     <img class="logo" src="/logo.png" alt="lamellar logo: a cuirass of laced armor plates" width="658" height="773">
   </picture>
   <h1 class="sr">lamellar</h1>
-  <p><span class="badge" style="margin-left:0">alpha</span></p>
+  <p><span class="badge" style="margin-left:0">v0.2.12</span> <span class="badge">Apache-2.0</span> <span class="badge">PyPI</span></p>
   <p class="tag">Armor for small local models. A small, readable, fully offline agent toolkit that checks its work before handing it to you.</p>
 
   <figure class="wide">
@@ -109,10 +109,12 @@ lamellar setup</pre></div>
   <p class="small">Provisional; it will be replaced by measured results. Apple Silicon is picked by unified memory. Override with <code>... | LAMELLAR_MODEL=qwen3.5:9b sh</code>.</p>
 
   <h2>Plates</h2>
-  <p>Extra abilities come as plates you add one at a time with <code>lamellar pack install</code>.</p>
+  <p>Extra abilities come as independent plates you install via PyPI (<code>pip install lamellar-pack-&lt;name&gt;</code>) or <code>lamellar pack install</code>. Every plate is strictly decoupled from the others.</p>
   <ul>
-    <li><a href="/kal/"><b>kal</b></a>, the knowledge plate: your own folders become an offline SQLite library (with optional local-embedding Hybrid RAG in 0.6.0), and relevant passages are added before each task. On 30 questions about one book, a 9B model went from 12.5 to 28.5 right.</li>
-    <li><a href="/duet/"><b>duet</b></a>, the two-machine ensemble plate: two local models solve independently in parallel, verify code and constraints deterministically, and use an anonymized pairwise judge on disagreements. On 120 questions (GSM8K, HumanEval, IFEval, GPQA), two 16 GB cards reached 115/120 (95.8%), matching a cloud frontier model.</li>
+    <li><a href="/kal/"><b>kal</b></a> <span class="badge">v0.2.1</span> &mdash; the knowledge plate: your own folders become an offline SQLite library (with optional local-embedding Hybrid RAG), and relevant passages are added before each task. On 30 questions about one book, a 9B model went from 12.5 to 28.5 right.</li>
+    <li><a href="/duet/"><b>duet</b></a> <span class="badge">v0.2.1</span> &mdash; the two-machine ensemble plate: two local models solve independently in parallel, verify code and constraints deterministically (plus pluggable <code>get_duet_arbitrator(cfg)</code> hooks for domain plates), and use an anonymized pairwise judge on disagreements. On 120 questions (GSM8K, HumanEval, IFEval, GPQA), two 16 GB cards reached 115/120 (95.8%), matching a cloud frontier model.</li>
+    <li><a href="/bibleome/"><b>bibleome</b></a> <span class="badge">v0.5.0</span> &mdash; the inductive Bible study plate: Three-Layer Gateway exegesis from original Hebrew/Greek with 21 zero-GPU exegetical lenses, I-layer historical/geographical/cultural realia (124 verified bilingual atoms), Plan B <code>context_insight</code>, objective guards (OC1.2&ndash;OC1.7 + zero-false-positive Traditional Chinese guard), pluggable duet arbitration, and a pure-CPU 3-slot KAL flywheel (<a href="https://bibleome.org">bibleome.org</a>).</li>
+    <li><a href="/tacit/"><b>tacit</b></a> <span class="badge">v0.2.0</span> &mdash; the tacit knowledge &amp; style-transfer plate: distills structural archetypes, micro-moves, and editorial craft from any corpus into portable N-language packs (now bundled with the anonymized 55-move <code>oia-craft</code> v0.8.0 exegetical craft pack), enforced by 4 deterministic gates including a zero-plaintext 12-gram anti-copy verifier.</li>
   </ul>
 
   <h2>After installing</h2>
@@ -120,10 +122,15 @@ lamellar setup</pre></div>
 lamellar doctor
 lamellar run "summarise the CSV files in this folder"</pre></div>
 
-  <h2>Source</h2>
-  <p><a href="https://github.com/lamellar26/lamellar">github.com/lamellar26/lamellar</a>. Plates: <a href="https://github.com/lamellar26/lamellar-pack-kal">lamellar-pack-kal</a>, <a href="https://github.com/lamellar26/lamellar-pack-duet">lamellar-pack-duet</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
+  <h2>Source &amp; PyPI</h2>
+  <p>Core: <a href="https://github.com/lamellar26/lamellar">github.com/lamellar26/lamellar</a> (<a href="https://pypi.org/project/lamellar/">PyPI</a>). Plates:
+    <a href="https://github.com/lamellar26/lamellar-pack-kal">lamellar-pack-kal</a> (<a href="https://pypi.org/project/lamellar-pack-kal/">PyPI</a>),
+    <a href="https://github.com/lamellar26/lamellar-pack-duet">lamellar-pack-duet</a> (<a href="https://pypi.org/project/lamellar-pack-duet/">PyPI</a>),
+    <a href="https://github.com/lamellar26/lamellar-pack-bibleome">lamellar-pack-bibleome</a> (<a href="https://pypi.org/project/lamellar-pack-bibleome/">PyPI</a>),
+    <a href="https://github.com/lamellar26/lamellar-pack-tacit">lamellar-pack-tacit</a> (<a href="https://pypi.org/project/lamellar-pack-tacit/">PyPI</a>).
+    Apache-2.0. Provided as is, with no guarantee of support.</p>
 
-  <footer>lamellar &middot; Copyright 2026 The lamellar Authors</footer>
+  <footer>lamellar &middot; <a href="/kal/">kal</a> &middot; <a href="/duet/">duet</a> &middot; <a href="/bibleome/">bibleome</a> &middot; <a href="/tacit/">tacit</a> &middot; Copyright 2026 The lamellar Authors</footer>
 </main>
 </body>
 </html>

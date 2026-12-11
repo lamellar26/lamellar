@@ -41,10 +41,11 @@
 <body>
 <main>
   <p class="nav"><a href="/"><img src="/logo-mark.png" alt="">lamellar</a> &rsaquo; duet</p>
-  <h1>duet <span class="badge">plate</span></h1>
+  <h1>duet <span class="badge">plate</span> <span class="badge">v0.2.1</span></h1>
   <p class="tag">The two-machine ensemble plate. Pair two local machines running different open-weight models to reach frontier-class accuracy completely offline, with zero cloud API cost.</p>
 
-  <div class="install"><pre id="cmd">lamellar pack install https://github.com/lamellar26/lamellar-pack-duet
+  <div class="install"><pre id="cmd">pip install lamellar-pack-duet
+# or: lamellar pack install https://github.com/lamellar26/lamellar-pack-duet
 LAMELLAR_DUET=ensemble lamellar run "Solve..."</pre><button onclick="navigator.clipboard.writeText(document.getElementById('cmd').textContent);this.textContent='copied'">copy</button></div>
   <p class="small">Needs lamellar 0.2.12 or later, git, and a second machine running <code>lamellar.entry.server</code> on your LAN. Python standard library only.</p>
 
@@ -85,19 +86,26 @@ LAMELLAR_DUET=ensemble lamellar run "Solve..."</pre><button onclick="navigator.c
 }</pre></div>
   <p class="small">Enable <code>"packs": ["duet"]</code> in <code>worker.json</code>, or toggle per command with <code>LAMELLAR_DUET=ensemble</code>.</p>
 
-  <h2>Custom domain verifiers</h2>
-  <p>Any industry plate can register an <code>ensemble_verify</code> hook so deterministic domain gates run before the pairwise LLM judge:</p>
-  <div class="install"><pre>def my_verifier(task, host_ans, peer_ans, cfg):
+  <h2>Pluggable domain verifiers &amp; arbitrators</h2>
+  <p><b>duet</b> is 100% domain-agnostic. Any sibling plate can plug into the ensemble pipeline either with an <code>ensemble_verify</code> hook or by exporting a <code>get_duet_arbitrator(cfg)</code> plugin (discovered automatically by <code>duetcore.ensemble</code>):</p>
+  <div class="install"><pre># Option A: lightweight verification hook
+def my_verifier(task, host_ans, peer_ans, cfg):
     # Return None if not applicable, or {"pick": "host" | "peer", "how": "pack:gate"}
     ...
 
 def register(api):
-    api.on("ensemble_verify", my_verifier)</pre></div>
+    api.on("ensemble_verify", my_verifier)
 
-  <h2>Source</h2>
-  <p><a href="https://github.com/lamellar26/lamellar-pack-duet">github.com/lamellar26/lamellar-pack-duet</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
+# Option B: full custom arbitrator (e.g. lamellar-pack-bibleome)
+def get_duet_arbitrator(cfg):
+    # Exposes arbitrate(ensemble, host, peer, r) and optional on_bounce(ensemble, answer)
+    # Can call ensemble.judge_pair(task, a, b, ...) for anonymized pairwise tie-breaking.
+    return MyArbitrator(cfg)</pre></div>
 
-  <footer><a href="/">lamellar</a> &middot; Copyright 2026 The lamellar Authors</footer>
+  <h2>Source &amp; PyPI</h2>
+  <p><a href="https://github.com/lamellar26/lamellar-pack-duet">github.com/lamellar26/lamellar-pack-duet</a> &middot; <a href="https://pypi.org/project/lamellar-pack-duet/">pypi.org/project/lamellar-pack-duet</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
+
+  <footer><a href="/">lamellar</a> &middot; <a href="/kal/">kal</a> &middot; duet &middot; <a href="/bibleome/">bibleome</a> &middot; <a href="/tacit/">tacit</a> &middot; Copyright 2026 The lamellar Authors</footer>
 </main>
 </body>
 </html>

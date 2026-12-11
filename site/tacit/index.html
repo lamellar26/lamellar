@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tacit: the tacit knowledge &amp; anti-copy style plate for lamellar</title>
+<meta name="description" content="tacit distills structural archetypes, micro-moves, and editorial craft from any corpus into portable N-language packs, enforced by 4 deterministic gates including a 12-gram anti-copy verifier.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="tacit: the tacit knowledge &amp; anti-copy style plate for lamellar">
+<meta property="og:description" content="Distill writing structure and domain craft into portable 3-tier N-language packs without retaining source prose.">
+<meta property="og:image" content="https://lamellar.org/social.png">
+<meta property="og:url" content="https://lamellar.org/tacit/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --fg:#1d1f21; --muted:#5f6368; --bg:#fbfaf7; --card:#fff; --line:#e4e1d9; --accent:#8a5a1e; --code:#f3f1ec; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e8e6e1; --muted:#a3a09a; --bg:#151515; --card:#1d1d1d; --line:#333; --accent:#d9a25b; --code:#242424; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 22px 80px; }
+  h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; margin: 44px 0 10px; }
+  .tag { color: var(--muted); font-size: 1.15rem; margin: 0 0 28px; }
+  .badge { display:inline-block; font-size:.8rem; border:1px solid var(--line); border-radius:99px; padding:1px 10px; color:var(--muted); margin-left:8px; vertical-align: middle; }
+  pre, code { font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size: .92em; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  .install { position:relative; background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 10px 0 6px; overflow-x:auto; }
+  .install pre { margin:0; white-space: pre; }
+  .install button { position:absolute; top:10px; right:10px; font:inherit; font-size:.8rem; padding:3px 10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:6px; cursor:pointer; }
+  .small { color: var(--muted); font-size: .92rem; }
+  ul, ol { padding-left: 1.2em; } li { margin: 5px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; margin: 10px 0; }
+  th, td { text-align:left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); }
+  .nav { font-size:.95rem; margin:0 0 26px; }
+  .nav img { width:34px; height:auto; vertical-align:middle; margin-right:6px; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="nav"><a href="/"><img src="/logo-mark.png" alt="">lamellar</a> &rsaquo; tacit</p>
+  <h1>tacit <span class="badge">plate</span> <span class="badge">v0.2.0</span></h1>
+  <p class="tag">The FDE tacit knowledge &amp; style-transfer plate. Distills structural archetypes, micro-moves, and editorial heuristics from any corpus into portable N-language skill packs &mdash; without storing or copying source prose.</p>
+
+  <div class="install"><pre id="cmd">pip install lamellar-pack-tacit
+# or: lamellar pack install https://github.com/lamellar26/lamellar-pack-tacit</pre><button onclick="navigator.clipboard.writeText(document.getElementById('cmd').textContent);this.textContent='copied'">copy</button></div>
+  <p class="small">Needs lamellar 0.2.12 or later. Domain-agnostic and native N-language (any BCP-47 locale such as <code>en</code>, <code>zh-HK</code>, <code>ja</code>, <code>ko</code>, <code>es</code>).</p>
+
+  <h2>3-Tier Pyramid Architecture</h2>
+  <p>Instead of dumping raw reference articles into a prompt (which invites plagiarism and wastes context), <b>tacit</b> distills craft into three portable layers:</p>
+  <ol>
+    <li><b>Tier 1 &mdash; Macro Archetypes.</b> Structural blueprints that define beat order, narrative arc, and pacing, selected deterministically by <code>tacitcore.router</code> from structured input fuel.</li>
+    <li><b>Tier 2 &mdash; Micro-Moves.</b> Reusable rhetorical transitions, opening hooks, and tension-resolution patterns chosen dynamically (2&ndash;3 per piece) so outputs stay fresh across hundreds of items.</li>
+    <li><b>Tier 3 &mdash; Style Guards &amp; Constitutional Overrides.</b> Locale-specific length bounds, tone rules, forbidden cliches, and hard editorial boundaries that never bend.</li>
+  </ol>
+
+  <h2>4 deterministic verification gates</h2>
+  <p>Every draft passes through plain Python checks before delivery, returning targeted bounce feedback when a gate fails:</p>
+  <table>
+    <tr><th>Gate</th><th>What code enforces</th></tr>
+    <tr><td><b>T1 &middot; Skeleton</b></td><td>Required structural beats, section ordering, and macro-archetype completeness.</td></tr>
+    <tr><td><b>T2 &middot; Grounding</b></td><td>Factual and citation anchors strictly grounded in the input fuel object (zero invented references).</td></tr>
+    <tr><td><b>T3 &middot; Locale Style &amp; Constitution</b></td><td>BCP-47 character/word length scaling, forbidden phrase filters, and constitutional override guards.</td></tr>
+    <tr><td><b>T4 &middot; 12-Gram Anti-Copy</b></td><td>One-way hashed N-gram index (<code>tacitcore.anticopy</code>) verifying zero verbatim copying from source corpora while keeping zero source plaintext in the pack.</td></tr>
+  </table>
+
+  <h2>Zero-copy offline distiller</h2>
+  <p><code>tacitcore.distiller</code> parses raw documents, clusters representative samples on CPU via k-free Louvain community detection (<code>networkx</code> + <code>numpy</code>), distills abstract craft rules, strips PII (URLs, emails, phone numbers), and builds the hashed anti-copy index &mdash; keeping private source corpora completely out of the distributable pack.</p>
+
+  <h2>Tools registered in lamellar</h2>
+  <ul>
+    <li><code>tacit_inspect_pack</code> &mdash; inspect loaded pack metadata, archetypes, micro-moves, and locales.</li>
+    <li><code>tacit_route(fuel_json, lang)</code> &mdash; deterministically select 1 macro archetype + 2&ndash;3 micro-moves and render a locale-scaled prompt block.</li>
+    <li><code>tacit_check(fuel_json, draft_json, lang)</code> &mdash; run all 4 deterministic gates (T1&ndash;T4) and return structured bounce feedback.</li>
+  </ul>
+
+  <h2>Bundled Reference Pack: <code>oia-craft</code> v0.8.0</h2>
+  <p>Includes an anonymized, pure-English core exegetical craft pack (<code>packs/oia-craft/</code>) featuring <b>55 procedural micro-moves</b> (<code>CM01&ndash;CM55</code>), <b>11 genre archetypes</b>, and anonymized provenance codes (<code>SRC-AI01</code>, <code>SRC-BK01&ndash;SRC-BK12</code>) demonstrating method-only distillation with zero verbatim copying and zero sectarian conclusions.</p>
+
+  <h2>Source &amp; PyPI</h2>
+  <p><a href="https://github.com/lamellar26/lamellar-pack-tacit">github.com/lamellar26/lamellar-pack-tacit</a> &middot; <a href="https://pypi.org/project/lamellar-pack-tacit/">pypi.org/project/lamellar-pack-tacit</a>. Apache-2.0. Provided as is, with no guarantee of support.</p>
+
+  <footer><a href="/">lamellar</a> &middot; <a href="/kal/">kal</a> &middot; <a href="/duet/">duet</a> &middot; <a href="/bibleome/">bibleome</a> &middot; tacit &middot; Copyright 2026 The lamellar Authors</footer>
+</main>
+</body>
+</html>
